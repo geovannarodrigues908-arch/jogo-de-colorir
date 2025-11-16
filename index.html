@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tela da Diversidade</title>
+    <style>
+        /* ESTILOS CSS */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #6c5ce7;
+            margin-bottom: 15px;
+        }
+
+        /* Área de Ferramentas e Botões */
+        .controls {
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        /* Paleta de Cores */
+        .color-palette {
+            display: flex;
+            gap: 5px;
+        }
+
+        .color-swatch {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.1s, border-color 0.2s;
+        }
+
+        .color-swatch.selected {
+            border-color: black;
+            transform: scale(1.1);
+        }
+        
+        /* Canvas */
+        #drawingCanvas {
+            border: 5px solid #6c5ce7;
+            background-color: white;
+            cursor: crosshair;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Botões */
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            background-color: #00b894; /* Verde */
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #00997a;
+        }
+
+        /* Mensagem Final */
+        #finalMessage {
+            margin-top: 20px;
+            font-size: 1.5em;
+            color: #d63031; /* Vermelho/impactante */
+            font-weight: bold;
+            display: none;
+            text-align: center;
+            padding: 10px;
+            border: 2px solid #d63031;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Pinte o Caminho da Igualdade</h1>
+
+    <div class="controls">
+        <label for="brushSize">Tamanho do Pincel:</label>
+        <input type="range" id="brushSize" min="5" max="50" value="10">
+        
+        <div class="color-palette" id="colorPalette">
+            </div>
+
+        <button onclick="clearCanvas()">Limpar Tela</button>
+        <button onclick="showFinalMessage()">Finalizar Pintura</button>
+    </div>
+
+    <canvas id="drawingCanvas" width="500" height="500"></canvas>
+    
+    <p id="finalMessage">A igualdade é um direito de todos, não um privilégio de alguns.</p>
+
+    <audio id="background-music" loop autoplay>
+        Seu navegador não suporta o elemento de áudio.
+    </audio>
+
+    <script>
+        // JAVASCRIPT: LÓGICA DA PINTURA
+        
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const brushSizeInput = document.getElementById('brushSize');
+        const colorPalette = document.getElementById('colorPalette');
+        const finalMessage = document.getElementById('finalMessage');
+        const music = document.getElementById('background-music');
+
+        let isDrawing = false;
+        let currentColor = '#000000'; // Cor inicial: Preto
+        let currentSize = 10;
+        
+        // Paleta de cores com o tema de diversidade e inclusão
+        const colors = [
+            '#000000',      // Preto (base)
+            '#FFFFFF',      // Branco (base)
+            '#E0BBE4',      // Roxo suave (Diversidade)
+            '#957DAD',      // Lilás
+            '#FFC72C',      // Amarelo
+            '#FF8C00',      // Laranja
+            '#FF0000',      // Vermelho
+            '#008000',      // Verde
+            '#0000FF',      // Azul
+            '#F9C80E',      // Amarelo vibrante
+            '#6A0572',      // Roxo escuro
+            '#3C1874',      // Azul Marinho
+            '#8B4513',      // Marrom (Diversidade de tons de pele)
+            '#A0522D'       // Castanho
+        ];
+        
+        // --- 1. Inicialização da Paleta ---
+        function initializePalette() {
+            colors.forEach(color => {
+                const swatch = document.createElement('div');
+                swatch.className = 'color-swatch';
+                swatch.style.backgroundColor = color;
+                swatch.setAttribute('data-color', color);
+                
+                swatch.addEventListener('click', () => selectColor(swatch, color));
+                colorPalette.appendChild(swatch);
+            });
+            // Seleciona o preto por padrão
+            selectColor(colorPalette.firstChild, colors[0]);
+        }
+
+        function selectColor(element, color) {
+            // Remove a seleção de todos os outros
+            document.querySelectorAll('.color-swatch').forEach(sw => sw.classList.remove('selected'));
+            element.classList.add('selected');
+            currentColor = color;
+        }
+        
+        // --- 2. Lógica do Desenho ---
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e); // Desenha um ponto para começar imediatamente
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+            ctx.beginPath(); // Finaliza o caminho atual para começar um novo
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            // Pega a posição correta do mouse ou toque, ajustando para o Canvas
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX || e.touches[0].clientX;
+            const clientY = e.clientY || e.touches[0].clientY;
+
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+
+            ctx.lineWidth = currentSize;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = currentColor;
+
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+        
+        // --- 3. Funções de Controle ---
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            finalMessage.style.display = 'none';
+        }
+
+        function showFinalMessage() {
+            finalMessage.style.display = 'block';
+        }
+
+        function updateBrushSize() {
+            currentSize = brushSizeInput.value;
+        }
+
+        function initializeMusic() {
+            music.volume = 0.2; 
+            music.play().catch(e => { console.log("Música bloqueada. Necessária interação."); });
+        }
+
+        // --- 4. Eventos e Inicialização ---
+        
+        // Eventos do Mouse
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mousemove', draw);
+        
+        // Eventos de Toque (para celular)
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Previne o scroll da página
+            startDrawing(e);
+        });
+        canvas.addEventListener('touchend', stopDrawing);
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault(); // Previne o scroll da página
+            draw(e);
+        });
+
+        brushSizeInput.addEventListener('input', updateBrushSize);
+
+        initializePalette();
+        initializeMusic();
+        
+        // Define o fundo branco por padrão
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    </script>
+
+</body>
+</html>
